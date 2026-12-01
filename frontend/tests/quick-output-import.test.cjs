@@ -1,7 +1,7 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),ts=require('typescript')
-class FormDataMock { constructor(){this.rows=[]} append(key,value){this.rows.push([key,String(value)])} get(key){const row=this.rows.find(item=>item[0]===key);return row&&row[1]} entries(){return this.rows.values()} }
+class FormDataMock { constructor(){this.rows=[]} append(key,value){this.rows.push([key,value])} get(key){const row=this.rows.find(item=>item[0]===key);return row&&row[1]} entries(){return this.rows.values()} }
 
 function loadReadiness(){
  const exports={}
@@ -17,10 +17,19 @@ function load(mocks){
 }
 function nodes(value){return !value||typeof value!=='object'?[]:Array.isArray(value)?value.flatMap(nodes):[value,...nodes(value.props?.children)]}
 
-for (const sourceKind of ['link', 'file']) test(`quick ${sourceKind} import submits platform targets, branding and auto-starts to results`,async()=>{
+const importCases = [
+ { label:'link', sourceKind:'link' },
+ { label:'file', sourceKind:'file', filename:'recording.FLV', projectName:'recording' },
+ { label:'long filename', sourceKind:'file', filename:'a'.repeat(201)+'.mp4', projectName:'a'.repeat(200) },
+ { label:'unicode filename', sourceKind:'file', filename:'a'.repeat(199)+'😀rest.mp4', projectName:'a'.repeat(199)+'😀' },
+ { label:'padded filename', sourceKind:'file', filename:'  recording  .MP4', projectName:'recording' },
+]
+for (const entry of importCases) test(`quick ${entry.label} import submits platform targets, branding and auto-starts to results`,async()=>{
+ const sourceKind=entry.sourceKind
+ const file=sourceKind==='file'?{name:entry.filename,size:1024,lastModified:1}:null
  const calls=[],navigations=[];let index=0
  const ready={analysis_mode:'auto',ready:true,checks:{analysis:{ok:true,code:'configured',repair:'none'},transcription:{ok:true,code:'whisper_installed',repair:'none'},visual:{ok:true,code:'optional',repair:'none'},ffmpeg:{ok:true,code:'available',repair:'none'}}}
- const states=[[sourceKind,()=>{}],['https://youtube.com/watch?v=video',()=>{}],[sourceKind==='file'?{name:'recording.FLV',size:1024,lastModified:1}:null,()=>{}],[null,()=>{}],[{goal:'auto',language:'source',aspect:null,duration:null,instruction:'优先唱歌和搞笑互动',visual_reactions:true,reaction_budget:4},()=>{}],['',()=>{}],[['douyin'],()=>{}],[false,()=>{}],[false,()=>{}],['',()=>{}],[ready,()=>{}],[true,()=>{}],[false,()=>{}]]
+ const states=[[sourceKind,()=>{}],['https://youtube.com/watch?v=video',()=>{}],[file,()=>{}],[null,()=>{}],[{goal:'auto',language:'source',aspect:null,duration:null,instruction:'优先唱歌和搞笑互动',visual_reactions:true,reaction_budget:4},()=>{}],['',()=>{}],[['douyin'],()=>{}],[false,()=>{}],[false,()=>{}],['',()=>{}],[ready,()=>{}],[true,()=>{}],[false,()=>{}]]
  const component=load({
   'react-i18next':{useTranslation:()=>{}},'../../i18n':{t:x=>x},
   react:{useState:value=>states[index++]||[typeof value==='function'?value():value,()=>{}],useEffect:()=>{},useRef:current=>({current})},antd:{Select:'select'},'react-router-dom':{useNavigate:()=>path=>navigations.push(path)},
@@ -51,7 +60,9 @@ for (const sourceKind of ['link', 'file']) test(`quick ${sourceKind} import subm
  if(sourceKind==='file'){
   const input=tree.find(node=>node.type==='input'&&node.props?.['aria-label']==='视频文件')
   assert.ok(input.props.accept.split(',').includes('.flv'), 'file chooser must expose FLV')
-  assert.equal(calls[0].get('name'),'recording')
+  assert.equal(calls[0].get('name'),entry.projectName)
+  assert.equal(calls[0].get('video'),file)
+  assert.equal(file.name,entry.filename)
   assert.equal(calls[0].get('url'),undefined)
  }
 })

@@ -86,5 +86,13 @@ export function errorText(error: unknown) {
   if (Array.isArray(detail) && detail.some(item => item?.loc?.[1] === 'speaker_subtitles' && item?.msg === 'Value error, Subtitle needs text and start_ms < end_ms')) {
     return '字幕文字不能为空，结束时间必须晚于开始时间。'
   }
+  if (Array.isArray(detail)) {
+    if (detail.some(item => item?.loc?.[1] === 'auto_render_limit')) return '优先生成数量只能选择 1、3 或 10 条。'
+    const messages = detail.filter(item => typeof item?.msg === 'string').map(item => {
+      const field = Array.isArray(item.loc) ? item.loc.slice(1).join('.') : ''
+      return field ? `${field}: ${item.msg}` : item.msg
+    })
+    if (messages.length) return messages.join('; ')
+  }
   return typeof detail === 'string' ? detail : (error as Error)?.message || '请求失败，请重试'
 }

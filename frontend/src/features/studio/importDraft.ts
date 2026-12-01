@@ -6,7 +6,7 @@ export interface ImportDraft {
 }
 const key = 'autoclip.importDraft.v1'
 let current: ImportDraft | null = null
-const text = (value: unknown, limit = 1000) => typeof value === 'string' ? value.slice(0, limit) : ''
+const text = (value: unknown, limit = 1000) => typeof value === 'string' ? value.slice(0, limit).replace(/[\uD800-\uDBFF]$/, '') : ''
 function choice<T>(value: unknown, allowed: readonly T[], fallback: T): T {
   return allowed.includes(value as T) ? value as T : fallback
 }
@@ -16,7 +16,7 @@ export function normalizeImportOptions(value: Partial<ImportOptions> = {}): Impo
     language: choice(value.language, ['source', 'zh', 'en', 'ja'], 'source'),
     aspect: choice(value.aspect, ['original', 'portrait', 'landscape', null], null),
     duration: choice(value.duration, [15, 30, 60, 90, 120, null], null),
-    instruction: text(value.instruction), background_query: text(value.background_query),
+    instruction: text(value.instruction), background_query: text(value.background_query, 200),
     detect_singing: value.detect_singing === true, visual_reactions: value.visual_reactions === true,
     reaction_budget: choice(value.reaction_budget, [4, 8, 12], 8),
     auto_render_limit: choice(value.auto_render_limit, [1, 3, 10] as const, 3), quick_preview: value.quick_preview === true,
@@ -44,8 +44,8 @@ export function saveImportDraft(value: ImportDraft) {
     || value.browser || JSON.stringify(value.platforms) !== '["douyin"]'
     || JSON.stringify(normalizeImportOptions(value.options)) !== JSON.stringify(normalizeImportOptions(defaultImportOptions))
   if (!meaningful) { clearImportDraft(); return }
-  current = value
-  const { file, subtitle, ...fields } = value
+  current = { ...value, options: normalizeImportOptions(value.options) }
+  const { file, subtitle, ...fields } = current
   try { sessionStorage.setItem(key, JSON.stringify({ ...fields, version: 1 })) } catch { /* In-memory navigation recovery remains available. */ }
 }
 

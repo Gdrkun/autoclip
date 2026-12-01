@@ -172,7 +172,7 @@ export default function CreativeImport({ onImported, blocked = false, onBlocked 
       if (options.aspect) body.append('aspect', options.aspect)
       if (options.duration) body.append('duration', String(options.duration))
       if (subtitle) body.append('subtitle', subtitle)
-      body.append('name', file && source === 'file' ? file.name.replace(/\.[^.]+$/, '') : t("智能剪辑"))
+      body.append('name', file && source === 'file' ? Array.from(file.name.replace(/\.[^.]+$/, '').trim()).slice(0, 200).join('') : t("智能剪辑"))
       if (source === 'file' && file) body.append('video', file)
       else { body.append('url', url.trim()); if (browser) body.append('browser', browser) }
       const result = await studioApi.import(body,{signal:controller.signal,onProgress:(loaded,total)=>{if(source!=='file')return;const progress=uploadProgress(loaded,total);uploaded.current=progress.transferred;setTransfer(progress)}})

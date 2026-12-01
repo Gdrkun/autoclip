@@ -2,13 +2,13 @@
 import json
 import uuid
 from pathlib import Path
-from typing import Optional, Literal
+from typing import Annotated, Optional, Literal
 from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, Query
 from fastapi.responses import FileResponse, Response
 from starlette.background import BackgroundTask
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field, ValidationError
 from backend.core.database import get_db
 from backend.core.sentry_setup import capture_studio_exception
 from backend.models.project import Project
@@ -366,8 +366,9 @@ async def import_visual(
     detect_singing: bool = Form(False),
     visual_reactions: bool = Form(False),
     reaction_budget: int = Form(8, ge=1, le=12),
-    auto_render_limit: Literal[1, 3, 10] = Form(10),
-    platforms: list[str] = Form(['douyin']),
+    # Browser FormData sends numbers as strings; convert before validating the enum.
+    auto_render_limit: Annotated[Literal[1, 3, 10], BeforeValidator(lambda value: int(value) if isinstance(value, str) else value), Form()] = 10,
+    platforms: list[str] = Form(['douyin'], min_length=1, max_length=8),
     auto_start: bool = Form(False),
     quick_preview: bool = Form(False),
     portrait_style: Literal['auto', 'interview', 'podcast'] = Form('auto'),
@@ -406,13 +407,20 @@ async def import_visual(
                 raise HTTPException(422, '字幕文件为空或超过 2 MB')
         finally:
             await subtitle.close()
-    prefs = ImportOptions(
-        goal=goal, language=language, aspect=aspect, duration=duration, instruction=instruction, background_query=background_query, detect_singing=detect_singing,
-        visual_reactions=visual_reactions, reaction_budget=reaction_budget, auto_render_limit=auto_render_limit,
-        platforms=platforms, auto_start=auto_start, quick_preview=quick_preview, portrait_style=portrait_style, html_template=html_template,
-        recommended_template=recommended_template,
-        branding={'outro_enabled': brand_outro_enabled},
-    )
+    try:
+        prefs = ImportOptions(
+            goal=goal, language=language, aspect=aspect, duration=duration, instruction=instruction, background_query=background_query, detect_singing=detect_singing,
+            visual_reactions=visual_reactions, reaction_budget=reaction_budget, auto_render_limit=auto_render_limit,
+            platforms=platforms, auto_start=auto_start, quick_preview=quick_preview, portrait_style=portrait_style, html_template=html_template,
+            recommended_template=recommended_template,
+            branding={'outro_enabled': brand_outro_enabled},
+        )
+    except ValidationError as error:
+        details = error.errors(include_url=False, include_context=False, include_input=False)
+        for detail in details:
+            # The model-level validator normalizes and checks platform IDs.
+            detail['loc'] = ['body', *(detail['loc'] or ('platforms',))]
+        raise HTTPException(422, detail=details) from None
     project = ProjectService(db).create_project(ProjectCreate(name=name.strip() or '智能剪辑', project_type=ProjectType.DEFAULT, source_url=url, settings={'creative': {'goal': goal}, 'smart_import': prefs.model_dump(), 'import_staging': not prefs.auto_start, 'creative_browser': browser, 'platforms': prefs.platforms, 'brand_outro_enabled': prefs.branding.outro_enabled}))
     pid = str(project.id)
     raw = store.directory(pid) / 'raw'
