@@ -16,6 +16,7 @@ import DraftSettingsPanel, { type FramingState } from './DraftSettingsPanel'
 import SpeakerSubtitles from './SpeakerSubtitles'
 import SpeakerCaptionPreview from './SpeakerCaptionPreview'
 import CaptionMaskPreview from './CaptionMaskPreview'
+import { safeCaptionBand } from './captionMaskGeometry'
 import KnowledgeContext from './KnowledgeContext'
 import ReactionEvidence from './ReactionEvidence'
 import { draftExportState } from './draftExportState'
@@ -237,6 +238,11 @@ function Editor({ projectId, draftId }: { projectId: string; draftId: string }) 
   if (!draft) return <div className="ac-page"><button className="ac-back" onClick={() => navigate(`/project/${projectId}`)}>{t("‹ 返回项目")}</button><div className="ac-empty"><b>{loading ? t("加载成片草稿…") : t("无法打开草稿")}</b>{loadError || (!loading && t("草稿不存在或已移除"))}<Btn onClick={refresh}>{t("重试")}</Btn></div></div>
   const previewUrl = currentJob?.status === 'completed' ? studioApi.video(projectId, currentJob.job_id) : ''
   const activeCue = cues.find(c => c.start <= currentTime && currentTime < c.end)
+  const generation = workspace.generation
+  const detectedBand = draft.subtitles && draft.speaker_subtitles?.subtitles.length && generation?.source_has_burned_subtitles
+    ? safeCaptionBand(generation.burned_caption_band) : null
+  const captionBand = detectedBand || safeCaptionBand(draft.caption_mask)
+  const applyCaptionMask = draft.mask_source_captions !== false && (draft.subtitles || !draft.speaker_subtitles)
   const captionSize = draft.aspect === 'portrait' ? { width: 1080, height: 1920 } : draft.aspect === 'landscape' ? { width: 1920, height: 1080 } : sourceSize
   const updateScene = (i: number, update: Partial<Scene>) => patch({ scenes: draft.scenes.map((s, index) => index === i ? {...s,...update} : s) })
   return <div className="ac-page studio-editor-page">
@@ -258,7 +264,7 @@ function Editor({ projectId, draftId }: { projectId: string; draftId: string }) 
       <div className="studio-editor-grid"><section className="studio-editor-main"><div className="studio-editor-sticky"><div className={`studio-stage studio-stage--${draft.aspect}`}>
         <div className="studio-video-frame" style={{aspectRatio: draft.aspect==='portrait'?'9/16':draft.aspect==='landscape'?'16/9':undefined}}>
           <video ref={video} preload="metadata" playsInline muted={muted} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setPlaybackError(true)} onLoadedData={() => setPlaybackError(false)} src={showRendered && previewUrl ? previewUrl : sourcePreview.status === 'completed' && sourcePreview.version ? studioApi.compatibleSource(projectId, sourcePreview.version) : studioApi.source(projectId)} style={{objectFit: showRendered || draft.layout!=='crop' || frameModeAt(scene, currentTime)==='fit'?'contain':'cover', objectPosition:`${cropAt(scene, currentTime, draft.crop_x ?? .5)*100}% 50%`}} onClick={togglePlay} onLoadedMetadata={() => { const v = video.current; if (!v) return; v.playbackRate=playbackRate; if (!showRendered) setSourceSize({ width: v.videoWidth || 1920, height: v.videoHeight || 1080 }); if (showRendered) setRenderedDuration(v.duration); else if (scene) { setSourceDuration(v.duration); v.currentTime = speakerSeek.current ?? scene.start; speakerSeek.current = null } }} onTimeUpdate={() => {const v=video.current; if(!v) return; setCurrentTime(v.currentTime); const audition=auditionRange.current; if(audition && (v.currentTime >= audition.end || v.currentTime < audition.start - .25)) { if(audition.loop) v.currentTime=audition.start; else {v.pause(); auditionRange.current=null} return } if(scene && !showRendered) {if(v.currentTime>=scene.end) {v.pause();if(v.currentTime>scene.end+.01)v.currentTime=scene.end} else if(v.currentTime<scene.start-.25)v.currentTime=scene.start}}} />
-          {!showRendered && draft.caption_mask && (draft.subtitles || !draft.speaker_subtitles) && <CaptionMaskPreview video={video} band={draft.caption_mask} sourceSize={sourceSize}
+          {!showRendered && captionBand && applyCaptionMask && <CaptionMaskPreview video={video} band={captionBand} sourceSize={sourceSize}
             fit={draft.layout === 'crop' && frameModeAt(scene, currentTime) !== 'fit' ? 'cover' : 'contain'} position={cropAt(scene, currentTime, draft.crop_x ?? .5)} />}
           {!showRendered && draft.subtitles && (draft.speaker_subtitles ? <SpeakerCaptionPreview document={draft.speaker_subtitles} layout={draft.speaker_subtitle_layout} colors={draft.speaker_colors !== false} style={draft.subtitle_style || 'clean'} width={captionSize.width} height={captionSize.height} time={currentTime} sceneStart={scene?.start || 0} sceneEnd={scene?.end || draft.speaker_subtitles.duration_ms / 1000} editing={captionStyleEditing} onPosition={value => patch({ speaker_subtitle_layout: { ...(draft.speaker_subtitle_layout || {font_scale:1,x:.5,y:.91}), ...value } })}/>
             : activeCue && <div className={`studio-caption-overlay studio-caption studio-caption--${draft.subtitle_style || 'clean'}`}>{activeCue.text}</div>)}
@@ -270,8 +276,6 @@ function Editor({ projectId, draftId }: { projectId: string; draftId: string }) 
           onToggle={togglePlay} onMute={() => setMuted(m => !m)}
           onSeek={offset => { stopAudition(); const v = video.current; if (!v) return; v.currentTime = playBase + offset; setCurrentTime(v.currentTime) }} />
       </div><div className="studio-row studio-preview-foot"><span className="studio-muted">{showRendered?t("实际渲染结果"):t("原片预览 · 成片取 {{range}} · 字幕、翻译以渲染结果为准", { range: scene ? `${fmtDuration(scene.start)}–${fmtDuration(scene.end)}` : "" })}</span>{previewUrl ? <Btn size="sm" onClick={() => { stopAudition(); setShowRendered(!showRendered) }}>{showRendered?t("查看原片"):t("播放成片")}</Btn> : <Btn size="sm" disabled={!!active} onClick={render}>{active?t("正在渲染"):t("渲染预览")}</Btn>}</div></div>
-      {!showRendered && draft.subtitles && draft.speaker_subtitles && workspace.generation?.source_has_burned_subtitles && !draft.caption_mask &&
-        <p className="studio-muted" role="status">{t('原视频自带字幕，但未确定字幕区域，可能与说话人字幕重叠。')}</p>}
       <div className="studio-prompt"><input aria-label={t("文案修改要求")} placeholder={t("告诉 AI 怎么改文案，例如：开头改成一个简短的问题")} value={instruction} onChange={e=>setInstruction(e.target.value)} /><Btn variant="cta" loading={busy==='rewrite'} disabled={!instruction.trim()} onClick={rewrite}>{t("改一版文案")}</Btn></div>
       {undo && <Btn variant="text" onClick={()=>{setDraft(current=>current ? undoDraftEdit(current,undo) : current);setUndo(null);setShowRendered(false)}}>{t(undo.kind === 'copy' ? '撤销本次文案修改' : '撤销本次镜头替换')}</Btn>}
       <KnowledgeContext projectId={projectId}/>
@@ -296,8 +300,7 @@ function Editor({ projectId, draftId }: { projectId: string; draftId: string }) 
           setCurrentTime(start)
         }}
         onTimingPendingChange={pending => { timingPendingRef.current = pending; setTimingPending(pending) }}
-        onApply={value => patch({ speaker_subtitles: value, speaker_colors: true, language: 'source', subtitles: true, subtitles_auto_suppressed: false,
-          caption_mask: draft.caption_mask || (workspace.generation?.source_has_burned_subtitles ? workspace.generation.burned_caption_band : null) })} onEnabled={value => patch({ speaker_colors: value })}
+        onApply={value => patch({ speaker_subtitles: value, speaker_colors: true, language: 'source', subtitles: true, subtitles_auto_suppressed: false })} onEnabled={value => patch({ speaker_colors: value })}
         onSeek={(seconds, sceneIndex = selected) => {
           auditionRange.current = null
           speakerSeek.current = seconds
@@ -315,6 +318,7 @@ function Editor({ projectId, draftId }: { projectId: string; draftId: string }) 
       </section>
       <details className="studio-details studio-basic-settings"><summary>{t('成片设置')}</summary><DraftSettingsPanel draft={draft} patch={patch} scene={scene} currentTime={currentTime} onShot={setShot}
         framing={framing} onAutoFrame={() => void autoFrame()} onInstallFraming={() => void installFraming()} onPortrait={applyPortrait}
+        captionMaskAvailable={!!captionBand} captionMaskDetected={!!(generation?.source_has_burned_subtitles || draft.caption_mask)}
         coverHref={previewUrl && currentJob ? `/project/${projectId}/publish/studio-${currentJob.job_id}` : undefined}
         onOpenCover={href => navigate(href)} /></details></div>
     </fieldset>
@@ -334,7 +338,7 @@ function Editor({ projectId, draftId }: { projectId: string; draftId: string }) 
       navigate(`/project/${projectId}/studio/${created.id}`)
     }} />
     <Dialog open={!!suggestion} onClose={()=>setSuggestion(null)} title={t("查看文案修改")} description={t("确认后应用到当前草稿，镜头与声音保持原设置。")} footer={<div className="studio-actions"><Btn onClick={()=>setSuggestion(null)}>{t("保留原稿")}</Btn><Btn variant="cta" onClick={()=>{if(!suggestion)return;const after=copyFields(suggestion);setUndo({kind:'copy',before:copyFields(draft),after});setDraft(current=>current?{...current,...after}:current);setSuggestion(null);setShowRendered(false)}}>{t("应用修改")}</Btn></div>}><p>{suggestion?.title}</p><p>{suggestion?.hook || t("无开头文字")}</p></Dialog>
-    <Dialog open={showExport} onClose={()=>!busy && setShowExport(false)} title={t("导出成片")} description={t("保存当前修改并渲染；已有输出会保留在导出记录。")} footer={<div className="studio-actions"><Btn disabled={!!busy} onClick={()=>setShowExport(false)}>{t("关闭")}</Btn>{previewUrl && <Btn onClick={()=>navigate(`/project/${projectId}/publish/studio-${currentJob!.job_id}`)}>{t("发布这版成片")}</Btn>}{previewUrl ? <StudioDownloadLink className="ac-btn ac-btn--cta" projectId={projectId} jobId={currentJob!.job_id}/> : <Btn variant="cta" loading={busy==='render'||!!active} disabled={!!active} onClick={render}>{t("确认导出")}</Btn>}</div>}>
+    <Dialog open={showExport} onClose={()=>!busy && setShowExport(false)} title={t("导出成片")} description={t("保存当前修改并渲染；已有输出会保留在导出记录。")} footer={<div className="studio-actions"><Btn disabled={!!busy} onClick={()=>setShowExport(false)}>{t("关闭")}</Btn>{previewUrl && <Btn onClick={()=>navigate(`/project/${projectId}/publish/studio-${currentJob!.job_id}`)}>{t("发布这版成片")}</Btn>}{previewUrl && <StudioDownloadLink className="ac-btn ac-btn--cta" projectId={projectId} jobId={currentJob!.job_id}/>}<Btn variant={previewUrl ? 'text' : 'cta'} loading={busy==='render'||!!active} disabled={!!busy||!!active} onClick={render}>{t(previewUrl ? '重新导出' : '确认导出')}</Btn></div>}>
       <Row label={t("成片")}>{draft.title}</Row><Row label={t("格式")}>MP4 · 30 fps</Row><Row label={t("画幅")}>{draft.aspect==='portrait'?'1080 × 1920':draft.aspect==='landscape'?'1920 × 1080':t("保持原尺寸")}</Row><Row label={t("文字语言")}>{draft.language==='source' ? t('原语言') : languages.find(l=>l.value===draft.language)?.label}</Row>
       <Row label={t("片头标题")}>{draft.hook ? t(titlePresets.find(preset=>preset.value===(draft.title_style||'plain'))?.label ?? '') : t("无开头文字")}</Row><Row label={t("原声")}>{draft.original_audio?t("保留"):t("已关闭")}</Row><Row label={t("字幕")}>{draft.subtitles?t("字幕压进画面"):t("已关闭")}</Row><Row label={t("封面")} hint={t("渲染完成后，在发布页按平台生成带标题的封面。")}>{previewUrl && currentJob && <Btn size="sm" variant="text" onClick={()=>navigate(`/project/${projectId}/publish/studio-${currentJob.job_id}`)}>{t("去生成")}</Btn>}</Row>
       {currentJob?.status==='completed' && !!currentJob.result?.warnings?.length && <div role="status" className="studio-muted">{currentJob.result.warnings.map(w=><p key={w}>{t(w)}</p>)}</div>}

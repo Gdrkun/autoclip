@@ -6,6 +6,7 @@ so requiring the text mask to change between samples keeps them from counting.
 """
 from __future__ import annotations
 
+import math
 import statistics
 import subprocess
 from itertools import pairwise
@@ -21,6 +22,20 @@ MIN_TEXT_FRACTION = 0.0012     # share of band pixels that look like glyphs on a
 MIN_FRAMES_WITH_TEXT = 0.6     # most samples must carry text
 MAX_MEDIAN_OVERLAP = 0.5       # text must change between samples (logos do not)
 EDGE = 0.15                    # captions are centred; corner logos and watermarks live in the outer 15 %
+MIN_BAND_HEIGHT, MAX_BAND_HEIGHT = 0.02, 0.16
+CAPTION_MARGIN = 0.01         # small padding above/below the measured glyphs
+
+
+def safe_caption_band(band):
+    """Reject uncertain coverage instead of clipping a large false positive to a smaller blur."""
+    if not isinstance(band, (list, tuple)) or len(band) != 2:
+        return None
+    if not all(type(value) in (int, float) and math.isfinite(value) for value in band):
+        return None
+    top, bottom = band
+    if 0.60 <= top < bottom <= 1.0 and MIN_BAND_HEIGHT - 1e-6 <= bottom - top <= MAX_BAND_HEIGHT + 1e-6:
+        return (top, bottom)
+    return None
 
 
 def _band(video: Path, at: float) -> bytes | None:
@@ -72,9 +87,9 @@ def caption_band(masks: list[set[int]]) -> tuple[float, float] | None:
     if not rows:
         return None
     low, high = rows[int(len(rows) * .03)], rows[min(len(rows) - 1, int(len(rows) * .97))]
-    top = 0.65 + 0.35 * low / BAND_HEIGHT - 0.02
-    bottom = 0.65 + 0.35 * (high + 1) / BAND_HEIGHT + 0.02
-    return round(max(0.6, top), 4), round(min(1.0, bottom), 4)
+    top = 0.65 + 0.35 * low / BAND_HEIGHT - CAPTION_MARGIN
+    bottom = 0.65 + 0.35 * (high + 1) / BAND_HEIGHT + CAPTION_MARGIN
+    return safe_caption_band((round(top, 4), round(min(1.0, bottom), 4)))
 
 
 def detect(video: Path, duration: float) -> tuple[bool, tuple[float, float] | None]:
@@ -84,8 +99,8 @@ def detect(video: Path, duration: float) -> tuple[bool, tuple[float, float] | No
     start, span = duration * 0.05, duration * 0.9
     times = [start + span * (i + 0.5) / SAMPLES for i in range(SAMPLES)]
     masks = [text_mask(band) for band in (_band(video, t) for t in times) if band]
-    found = decide(masks)
-    return found, caption_band(masks) if found else None
+    band = caption_band(masks) if decide(masks) else None
+    return band is not None, band
 
 
 def has_burned_subtitles(video: Path, duration: float) -> bool:

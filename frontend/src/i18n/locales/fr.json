@@ -2286,5 +2286,9 @@
   "枝江回放与素材字幕未能对齐，本次按素材字幕和本地知识选片。": "Impossible de synchroniser le replay avec la vidéo. Les sous-titres de la vidéo et les connaissances locales sont utilisés.",
   "本次按素材字幕和本地知识找梗。": "Recherche de mèmes à partir des sous-titres de la vidéo et des connaissances locales.",
   "回放来源": "Source du replay",
-  "另找到 {{count}} 条往期台词参考。": "{{count}} répliques de directs précédents servent de référence."
+  "另找到 {{count}} 条往期台词参考。": "{{count}} répliques de directs précédents servent de référence.",
+  "遮挡原字幕": "Masquer les sous-titres d’origine",
+  "只模糊检测到的窄字幕带；关闭后仍保留新字幕。": "Seule la bande étroite détectée est floutée. Les nouveaux sous-titres restent visibles si cette option est désactivée.",
+  "未找到可靠的原字幕范围，已保留画面与新字幕。": "Aucune zone fiable n’a été détectée pour les sous-titres d’origine. L’image et les nouveaux sous-titres sont conservés.",
+  "重新导出": "Exporter à nouveau"
 }

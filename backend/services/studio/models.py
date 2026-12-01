@@ -178,9 +178,10 @@ class Draft(BaseModel):
     parent_draft_id: str | None = Field(default=None, pattern=r'^[a-zA-Z0-9_-]+$', max_length=100)
     parent_revision: int | None = Field(default=None, ge=1)
     packaging: Packaging | None = None
-    # (top, bottom) of burned captions as fractions of the frame height, blurred out before layout:
-    # an English version of a source with Chinese captions in the picture.
+    # (top, bottom) of the detected source subtitle band before layout. The user's mask
+    # preference is independent of whether the new subtitle track is visible.
     caption_mask: tuple[float, float] | None = None
+    mask_source_captions: bool = Field(default=True, exclude_if=lambda value: value)
 
     @model_validator(mode='after')
     def title_version(self):

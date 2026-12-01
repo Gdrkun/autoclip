@@ -22,8 +22,12 @@ def _mask_captions(graph, band):
     Every layout reads the source as `[0:v]`; each use gets the masked copy instead. With no
     graph at all, returns a graph whose output label replaces the plain `0:v:0` map.
     """
-    top, bottom = (min(max(float(v), 0.0), 1.0) for v in band)
-    height = max(0.02, bottom - top)
+    from backend.services.studio.burned_subtitles import safe_caption_band
+    band = safe_caption_band(band)
+    if band is None:
+        return graph, None
+    top, bottom = band
+    height = bottom - top
     uses = graph.count('[0:v]') if graph else 0
     labels = ''.join(f'[masked{k}]' for k in range(max(1, uses)))
     prefix = (f"[0:v]split=2[maskbase][maskband];[maskband]crop=iw:ih*{height:.4f}:0:ih*{top:.4f},gblur=sigma=40:steps=2[maskblur];"
@@ -111,13 +115,17 @@ def render_draft(project_id, video, draft: Draft, job_id, progress, *, brand_out
         raise ValueError('无法读取原视频尺寸')
     w, h = int(w) // 2 * 2, int(h) // 2 * 2
     warnings = []
-    from backend.services.studio.speaker_captions import reconcile, UNLOCATED_WARNING
+    from backend.services.studio.speaker_captions import active_caption_mask, reconcile, UNLOCATED_WARNING
     from backend.services.studio import store
+    snapshot = draft.model_dump()
     if draft.speaker_subtitles:
         generation = store.read(project_id).get('generation') or {}
-        draft = Draft.model_validate(reconcile(draft.model_dump(), generation))
-        if draft.subtitles and generation.get('source_has_burned_subtitles') and not draft.caption_mask:
+        snapshot = reconcile(snapshot, generation)
+        draft = Draft.model_validate(snapshot)
+        if (draft.subtitles and draft.mask_source_captions and generation.get('source_has_burned_subtitles')
+                and not active_caption_mask(snapshot)):
             warnings.append(UNLOCATED_WARNING)
+    caption_mask = active_caption_mask(snapshot)
     speaker_mode = bool(draft.subtitles and draft.speaker_subtitles)
     if speaker_mode and not _speaker_language_matches(draft):
         raise ValueError('说话人字幕暂时只支持原语言')
@@ -279,8 +287,8 @@ def render_draft(project_id, video, draft: Draft, job_id, progress, *, brand_out
                             cmd += ['-map', '[audioout]', '-c:a', 'pcm_s16le', '-ar', '48000', '-ac', '2']
                         else:
                             cmd += ['-an']
-                        if draft.caption_mask and (draft.subtitles or not draft.speaker_subtitles):
-                            graph, masked_map = _mask_captions(graph, draft.caption_mask)
+                        if caption_mask:
+                            graph, masked_map = _mask_captions(graph, caption_mask)
                             if masked_map:
                                 cmd[cmd.index('0:v:0') - 1:cmd.index('0:v:0') + 1] = ['-map', masked_map]
                         if graph:

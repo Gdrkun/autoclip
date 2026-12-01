@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),Module=require('node:modul
 const root=path.resolve(__dirname,'../src/features/studio')
 const file=path.join(root,'captionMaskGeometry.ts'),m=new Module(file,module)
 m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,file)
-const {captionMaskRect}=m.exports
+const {captionMaskRect,safeCaptionBand}=m.exports
 
 test('source caption mask follows letterboxed and cropped picture coordinates',()=>{
   const contain=captionMaskRect([.8,.95],{width:1920,height:1080},{width:360,height:640},'contain')
@@ -17,6 +17,11 @@ test('invalid or fully cropped source bands do not blur unrelated picture region
   for(const band of [[.9,.2],[-1,.2],[.1,NaN],[.1,1.1]]) assert.equal(captionMaskRect(band,{width:1920,height:1080},{width:360,height:640},'contain'),null)
   assert.equal(captionMaskRect([.8,.95],{width:100,height:1000},{width:500,height:100},'cover'),null)
 })
+test('the legacy mask reported on this livestream is too tall for preview',()=>{
+  assert.equal(captionMaskRect([.6336,1],{width:1920,height:1080},{width:960,height:540},'contain'),null)
+  assert.equal(safeCaptionBand([.8,.97]),null)
+  assert.deepEqual(safeCaptionBand([.8,.96]),[.8,.96])
+})
 test('applying recognition enables captions, while ordinary edits and manual OFF stay separate',()=>{
   const editor=fs.readFileSync(path.join(root,'StudioEditor.tsx'),'utf8')
   const speaker=fs.readFileSync(path.join(root,'SpeakerSubtitles.tsx'),'utf8')
@@ -26,5 +31,9 @@ test('applying recognition enables captions, while ordinary edits and manual OFF
   assert.match(speaker,/onClick=\{\(\) => onApply\(recognized\)\}/)
   assert.match(settings,/subtitles: value, subtitles_auto_suppressed: false/)
   assert.ok(editor.indexOf('<CaptionMaskPreview')<editor.indexOf('<SpeakerCaptionPreview'))
-  assert.match(editor,/!showRendered && draft.caption_mask && \(draft.subtitles \|\| !draft.speaker_subtitles\)/)
+  assert.match(editor,/!showRendered && captionBand && applyCaptionMask/)
+  assert.match(editor,/applyCaptionMask = draft.mask_source_captions !== false/)
+  assert.match(settings,/onChange=\{value => patch\(\{ mask_source_captions: value \}\)\}/)
+  assert.doesNotMatch(editor,/onApply=\{value => patch\(\{[^\n]*caption_mask/)
+  assert.match(editor,/previewUrl \? '重新导出' : '确认导出'/)
 })

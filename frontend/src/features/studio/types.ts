@@ -60,7 +60,7 @@ export interface Draft {
   title_template_version?: 1 | 2 | 3 | 4 | 5 | 6; title_motion?: boolean; title_scale?: number; title_y?: number; title_accent?: string | null
   subtitles: boolean; subtitle_style?: SubtitleStyle; original_audio: boolean; revision: number; updated_at: string; origin: string
   speaker_subtitles?: SpeakerDocument | null; speaker_colors?: boolean; speaker_subtitle_layout?: SpeakerCaptionLayout | null
-  subtitles_auto_suppressed?: boolean; caption_mask?: [number, number] | null
+  subtitles_auto_suppressed?: boolean; caption_mask?: [number, number] | null; mask_source_captions?: boolean
   parent_draft_id?: string | null; parent_revision?: number | null
   /** Automatic template packaging; kept as-is on save so edits never drop it. */
   packaging?: Packaging | null

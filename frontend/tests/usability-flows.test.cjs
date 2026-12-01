@@ -91,6 +91,7 @@ function editor() {
     ...featureMocks(['StudioDownloadLink', 'PlayerBar', 'CandidatePicker', 'TitleArtwork', 'DraftVariantDialog', 'DraftSettingsPanel', 'SpeakerSubtitles', 'SpeakerCaptionPreview', 'CaptionMaskPreview', 'KnowledgeContext', 'ReactionEvidence']),
     './api': { studioApi: { source: () => '', rewrite: async () => ({ ...doc, title: 'AI title', hook: 'AI hook' }) }, errorText: String },
     './useWorkspace': { useWorkspace: () => ({ workspace: { drafts: [doc], jobs: [] }, refresh() {} }) },
+    './captionMaskGeometry': load('features/studio/captionMaskGeometry.ts'),
     './types': { draftDuration: () => 10, draftError: () => null, frameModeAt: () => '', cropAt: () => .5, languages: [] },
     './titlePresets': { isArtworkStyle: () => false, titlePresets: [] }, './draftExportState': { draftExportState: () => ({}) }, './draftEditUndo': copyTools,
     './recentWork':{},

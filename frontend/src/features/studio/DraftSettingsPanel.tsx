@@ -22,7 +22,7 @@ export interface FramingState {
  * Top to bottom: name → subtitles (whole clip) → audio → frame + speaker framing → opening title
  * (optional, folded) → text language → cover. Everything has a working default.
  */
-export default function DraftSettingsPanel({ draft, patch, scene, currentTime, onShot, framing, onAutoFrame, onInstallFraming, onPortrait, coverHref, onOpenCover }: {
+export default function DraftSettingsPanel({ draft, patch, scene, currentTime, onShot, framing, onAutoFrame, onInstallFraming, onPortrait, coverHref, onOpenCover, captionMaskAvailable, captionMaskDetected }: {
   draft: Draft
   patch: (changes: Partial<Draft>) => void
   /** Scene currently shown in the preview; the framing slider edits this one. */
@@ -34,6 +34,8 @@ export default function DraftSettingsPanel({ draft, patch, scene, currentTime, o
   onAutoFrame: () => void
   onInstallFraming: () => void
   onPortrait: () => void
+  captionMaskAvailable: boolean
+  captionMaskDetected: boolean
   coverHref?: string
   onOpenCover: (href: string) => void
 }) {
@@ -57,6 +59,13 @@ export default function DraftSettingsPanel({ draft, patch, scene, currentTime, o
 
       {!draft.packaging && <Row label={t("字幕")} hint={t("把字幕压进画面，整条成片统一样式。")}>
         <Switch size="small" checked={draft.subtitles} onChange={value => patch({ subtitles: value, subtitles_auto_suppressed: false })} />
+      </Row>}
+      {(captionMaskAvailable || captionMaskDetected) && <Row label={t('遮挡原字幕')} hint={captionMaskAvailable
+        ? t('只模糊检测到的窄字幕带；关闭后仍保留新字幕。')
+        : t('未找到可靠的原字幕范围，已保留画面与新字幕。')}>
+        <Switch size="small" aria-label={t('遮挡原字幕')} disabled={!captionMaskAvailable}
+          checked={captionMaskAvailable && draft.mask_source_captions !== false}
+          onChange={value => patch({ mask_source_captions: value })} />
       </Row>}
       {!draft.packaging && draft.subtitles && <Row stack label={t("字幕样式")}>
         <div className="studio-tiles" role="radiogroup" aria-label={t("字幕样式")}>

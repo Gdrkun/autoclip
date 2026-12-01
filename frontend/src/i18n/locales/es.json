@@ -2286,5 +2286,9 @@
   "枝江回放与素材字幕未能对齐，本次按素材字幕和本地知识选片。": "No se ha podido sincronizar la repetición con el vídeo. Se usan los subtítulos del vídeo y el conocimiento local.",
   "本次按素材字幕和本地知识找梗。": "Buscando memes con los subtítulos del vídeo y el conocimiento local.",
   "回放来源": "Fuente de la repetición",
-  "另找到 {{count}} 条往期台词参考。": "Se han encontrado {{count}} intervenciones de directos anteriores como referencia."
+  "另找到 {{count}} 条往期台词参考。": "Se han encontrado {{count}} intervenciones de directos anteriores como referencia.",
+  "遮挡原字幕": "Ocultar los subtítulos originales",
+  "只模糊检测到的窄字幕带；关闭后仍保留新字幕。": "Solo se difumina la franja estrecha detectada. Al desactivar esta opción se conservan los subtítulos nuevos.",
+  "未找到可靠的原字幕范围，已保留画面与新字幕。": "No se pudo localizar con fiabilidad la zona de los subtítulos originales. Se conservan la imagen y los subtítulos nuevos.",
+  "重新导出": "Volver a exportar"
 }

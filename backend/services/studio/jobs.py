@@ -37,8 +37,9 @@ def source(project_id):
 def export(project_id, draft, *, brand_outro=False, _variant_identity=None, html_template=None, html_fallback=None, safe_area='xiaohongshu', requested_template=None):
     from backend.services.speaker_integration import hydrate
     draft = hydrate(project_id, draft)
-    from backend.services.studio.speaker_captions import reconcile
-    draft = Draft.model_validate(reconcile(draft.model_dump(), store.read(project_id).get('generation') or {}))
+    from backend.services.studio.speaker_captions import active_caption_mask, reconcile
+    resolved = reconcile(draft.model_dump(), store.read(project_id).get('generation') or {})
+    draft = Draft.model_validate({**resolved, 'caption_mask': active_caption_mask(resolved)})
     from backend.services.output_branding import load_settings
     brand_outro = bool(brand_outro and load_settings().enabled)
     from backend.services.studio.template_choice import recorded_style
@@ -554,7 +555,8 @@ def _apply_strategy(draft, strategy_id, *, burned_subtitles=False, layout=None):
     strategy = platform_strategy(strategy_id)
     value = dict(draft)
     layout = layout or (strategy.layout if strategy.layout != 'none' else value.get('layout', 'fit'))
-    if value.get('caption_mask'):
+    from backend.services.studio.speaker_captions import active_caption_mask, has_captions
+    if active_caption_mask(value):
         burned_subtitles = False  # blurred out: our own captions and framing apply
     if burned_subtitles and strategy.aspect == 'portrait' and layout == 'crop':
         layout = 'blur'
@@ -569,7 +571,6 @@ def _apply_strategy(draft, strategy_id, *, burned_subtitles=False, layout=None):
         # No template packaging here: the legacy captions and hook are translated at render time
         # (skipped when already in this language), so English YouTube never burns Chinese text.
         value['language'] = strategy.audience_language
-    from backend.services.studio.speaker_captions import has_captions
     if burned_subtitles and not has_captions(value) and value.get('subtitles', True):
         value.update(subtitles=False, subtitles_auto_suppressed=True)
     # The template version follows the new title style: a draft derived for one platform (comic, v6)
@@ -713,9 +714,13 @@ def _content_drafts(project_id, plan, video):
 
 def _source_has_burned_subtitles(project_id, video=None):
     """Detect once per project and cache on the generation; detection failure means 'no'."""
-    cached = (store.read(project_id).get('generation') or {}).get('source_has_burned_subtitles')
+    from backend.services.studio.speaker_captions import caption_band
+    generation = store.read(project_id).get('generation') or {}
+    cached = generation.get('source_has_burned_subtitles')
     if cached is not None:
-        return bool(cached)
+        # Old projects may have a cache whose diffuse pixel hits were mistaken for a subtitle band.
+        recorded_band = generation.get('burned_caption_band')
+        return bool(cached) and (recorded_band is None or caption_band(generation) is not None)
     try:
         from backend.services.publish_export import _probe
         from backend.services.studio.burned_subtitles import detect
@@ -747,7 +752,8 @@ def _caption_mask(project_id, strategy_id):
     """
     from backend.services.platform_strategy import platform_strategy
     generation = store.read(project_id).get('generation') or {}
-    band, language = generation.get('burned_caption_band'), generation.get('burned_caption_language')
+    from backend.services.studio.speaker_captions import caption_band
+    band, language = caption_band(generation), generation.get('burned_caption_language')
     if not (generation.get('source_has_burned_subtitles') and band and language and language != 'en'):
         return None
     return list(band) if platform_strategy(strategy_id).audience_language == 'en' else None
@@ -869,7 +875,7 @@ def _apply_framing(project_id, value, strategy_id, video, burned, cache):
         return value, None
     interview = strategy.template == 'interview_zh'
     fallback_layout = 'window' if interview else 'blur'
-    if burned and _caption_mask(project_id, strategy_id):
+    if burned and value.get('mask_source_captions', True) and _caption_mask(project_id, strategy_id):
         burned = False  # the band is blurred out, so cropping cannot cut captions anyone reads
     if burned:
         plain = [{**scene, 'crop_x': None, 'crop_track': None, 'framing_source': None, 'framing_adjusted': False} for scene in value['scenes']]
@@ -1084,7 +1090,7 @@ def _apply_packaging(project_id, value, strategy_id, burned, cache):
         # Recognition and corrections already exist; do not replace them with template captions.
         value = reconcile(value, store.read(project_id).get('generation') or {})
         return {key: item for key, item in value.items() if key != 'packaging'}
-    mask = _caption_mask(project_id, strategy_id) if burned else None
+    mask = _caption_mask(project_id, strategy_id) if burned and value.get('mask_source_captions', True) else None
     value = {**{key: item for key, item in value.items() if key != 'caption_mask'}, **({'caption_mask': mask} if mask else {})}
     if mask:
         burned = False

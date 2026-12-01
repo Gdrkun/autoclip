@@ -1,8 +1,15 @@
+/** Match the backend's conservative automatic band bounds, including old saved drafts. */
+export function safeCaptionBand(band: [number, number] | null | undefined): [number, number] | null {
+  if (!Array.isArray(band) || band.length !== 2 || !band.every(Number.isFinite)) return null
+  const [top, bottom] = band
+  const height = bottom - top
+  return top >= .60 && bottom <= 1 && height >= .02 - 1e-6 && height <= .16 + 1e-6 ? band : null
+}
+
 /** Map a source caption band through the video's actual contain/cover rectangle. */
 export function captionMaskRect(band: [number, number], source: { width: number; height: number },
   frame: { width: number; height: number }, fit: string, position = .5) {
-  if (![...band, source.width, source.height, frame.width, frame.height, position].every(Number.isFinite)
-    || band[0] < 0 || band[1] > 1 || band[1] <= band[0]
+  if (!safeCaptionBand(band) || ![source.width, source.height, frame.width, frame.height, position].every(Number.isFinite)
     || Math.min(source.width, source.height, frame.width, frame.height) <= 0) return null
   const ratios = [frame.width / source.width, frame.height / source.height]
   const scale = fit === 'cover' ? Math.max(...ratios) : Math.min(...ratios)

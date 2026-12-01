@@ -1,7 +1,7 @@
-"""Reuse recognized captions while keeping automatic suppression distinct from user OFF."""
-import math
+"""Reuse recognized captions while keeping their visibility and source masking independent."""
+from backend.services.studio.burned_subtitles import safe_caption_band
 
-UNLOCATED_WARNING = '原视频自带字幕，但未确定字幕区域，可能与说话人字幕重叠。'
+UNLOCATED_WARNING = '未找到可靠的原字幕范围，已保留画面与新字幕。'
 
 
 def has_captions(value):
@@ -18,12 +18,14 @@ def attach_document(project_id, value):
 
 
 def caption_band(generation):
-    band = generation.get('burned_caption_band')
-    if not isinstance(band, (list, tuple)) or len(band) != 2:
+    band = safe_caption_band(generation.get('burned_caption_band'))
+    return list(band) if band else None
+
+
+def active_caption_mask(value):
+    if not value.get('mask_source_captions', True) or (not value.get('subtitles', True) and value.get('speaker_subtitles')):
         return None
-    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in band):
-        return None
-    return list(band) if 0 <= band[0] < band[1] <= 1 else None
+    return safe_caption_band(value.get('caption_mask'))
 
 
 def reconcile(value, generation, *, recover_legacy=False):

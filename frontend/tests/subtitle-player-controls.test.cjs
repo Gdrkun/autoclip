@@ -11,6 +11,7 @@ function mount(){
  const mocks={react,'react/jsx-runtime':{jsx,jsxs:jsx},'react-i18next':{useTranslation(){}},'../../i18n':{t:x=>x},
   'react-router-dom':{useNavigate:()=>()=>{},useParams:()=>({id:'p',draftId:'d'})},'../../ui':{Btn:'button',Dialog:'dialog',Row:'row',fmtDuration:String},
   './api':{studioApi:{source:()=>'/fixture.mp4'},errorText:String},'./useWorkspace':{useWorkspace:()=>({workspace:{drafts:[doc],jobs:[]},refresh(){}})},
+  './captionMaskGeometry':{safeCaptionBand:()=>null},
   './types':{draftDuration:()=>30,draftError:()=>null,frameModeAt:()=>'',cropAt:()=>.5,languages:[]},'./titlePresets':{isArtworkStyle:()=>false,titlePresets:[]},
   './draftExportState':{draftExportState:()=>({})},'./draftEditUndo':{},'./recentWork':{},'./studio.css':{}}
  for(const name of ['StudioDownloadLink','PlayerBar','CandidatePicker','TitleArtwork','DraftVariantDialog','DraftSettingsPanel','SpeakerSubtitles','SpeakerCaptionPreview','CaptionMaskPreview','KnowledgeContext','ReactionEvidence'])mocks['./'+name]={default:name}

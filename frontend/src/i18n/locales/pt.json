@@ -2286,5 +2286,9 @@
   "枝江回放与素材字幕未能对齐，本次按素材字幕和本地知识选片。": "Não foi possível sincronizar a gravação com o vídeo. Usando as legendas do vídeo e o conhecimento local.",
   "本次按素材字幕和本地知识找梗。": "Buscando memes com as legendas do vídeo e o conhecimento local.",
   "回放来源": "Fonte da gravação",
-  "另找到 {{count}} 条往期台词参考。": "Encontradas {{count}} falas de lives anteriores como referência."
+  "另找到 {{count}} 条往期台词参考。": "Encontradas {{count}} falas de lives anteriores como referência.",
+  "遮挡原字幕": "Ocultar legendas originais",
+  "只模糊检测到的窄字幕带；关闭后仍保留新字幕。": "Desfoca apenas a faixa estreita detectada. Desativar esta opção mantém as novas legendas.",
+  "未找到可靠的原字幕范围，已保留画面与新字幕。": "Não foi possível localizar a área das legendas originais com segurança. A imagem e as novas legendas foram preservadas.",
+  "重新导出": "Exportar novamente"
 }

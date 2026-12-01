@@ -2286,5 +2286,9 @@
   "枝江回放与素材字幕未能对齐，本次按素材字幕和本地知识选片。": "The replay could not be aligned with this video. Using the video captions and local knowledge.",
   "本次按素材字幕和本地知识找梗。": "Finding memes using the video captions and local knowledge.",
   "回放来源": "Replay source",
-  "另找到 {{count}} 条往期台词参考。": "Found {{count}} lines from earlier streams for context."
+  "另找到 {{count}} 条往期台词参考。": "Found {{count}} lines from earlier streams for context.",
+  "遮挡原字幕": "Mask original captions",
+  "只模糊检测到的窄字幕带；关闭后仍保留新字幕。": "Only blurs a narrow detected subtitle band. Turning this off keeps the new captions.",
+  "未找到可靠的原字幕范围，已保留画面与新字幕。": "No reliable area for the original captions was found. The image and new captions are preserved.",
+  "重新导出": "Export again"
 }

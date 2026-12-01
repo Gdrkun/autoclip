@@ -28,6 +28,23 @@ def test_a_masked_version_is_framed_and_captioned_like_a_caption_free_source(mon
     assert draft.subtitles is True and draft.caption_mask == (0.82, 0.95), 'our English captions replace the blurred ones'
 
 
+def test_scattered_high_contrast_changes_do_not_define_a_caption_band(monkeypatch):
+    width = burned_subtitles.BAND_WIDTH
+    alternating = [{y * width + x for y in range(5, 189, 2) for x in range(start, start + 100, 3)}
+                   for start in (200, 590)]
+    masks = alternating * (burned_subtitles.SAMPLES // 2)
+    assert burned_subtitles.decide(masks) is True  # enough changing bright/dark edges to fool the first pass
+    extracted = iter(masks)
+    monkeypatch.setattr(burned_subtitles, '_band', lambda *_: b'sample')
+    monkeypatch.setattr(burned_subtitles, 'text_mask', lambda _: next(extracted))
+    assert burned_subtitles.detect('offline-fixture', 100) == (False, None)
+
+
+def test_cached_broad_band_cannot_enable_the_english_mask(monkeypatch):
+    monkeypatch.setattr(store, 'read', lambda _pid: _generation(band=(.6336, 1)))
+    assert jobs._caption_mask('p', 'tiktok') is None
+
+
 def test_the_caption_band_comes_from_the_glyph_rows():
     width = burned_subtitles.BAND_WIDTH
     rows = range(120, 160)  # lower part of the sampled band
