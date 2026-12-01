@@ -14,7 +14,9 @@ export function readProductionPresets(): ProductionPreset[] {
 export function storeProductionPreset(items: ProductionPreset[], preset: ProductionPreset): ProductionPreset[] {
   const next = items.filter(item => item.id !== preset.id && item.name !== preset.name)
   if (next.length >= 20) throw new Error('最多保存 20 个制作预设，请先删除不再使用的预设。')
-  next.push({ id:preset.id, name:preset.name, options:normalizeImportOptions(preset.options), platforms:[...preset.platforms] })
+  const options = normalizeImportOptions(preset.options)
+  delete options.zhijiang_replay // This reference is specific to one uploaded recording.
+  next.push({ id:preset.id, name:preset.name, options, platforms:[...preset.platforms] })
   localStorage.setItem(key, JSON.stringify(next))
   return next
 }

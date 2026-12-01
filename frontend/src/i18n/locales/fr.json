@@ -2273,5 +2273,18 @@
   "候选确认": "Vérifier les candidats",
   "片段精修": "Affiner les clips",
   "渲染与交付": "Rendre et télécharger",
-  "优先生成数量只能选择 1、3 或 10 条。": "Choisissez 1, 3 ou 10 vidéos par plateforme."
+  "优先生成数量只能选择 1、3 或 10 条。": "Choisissez 1, 3 ou 10 vidéos par plateforme.",
+  "自动剪辑枝江直播梗": "Découper les mèmes des directs de Zhijiang",
+  "结合本场字幕和人物知识找梗。有对应 BV 时查询枝江数据库。": "Repère les mèmes dans les sous-titres à l’aide des connaissances sur les personnages. Consulte la base Zhijiang si le BV du replay est disponible.",
+  "同场 B 站回放链接（选填）": "Lien Bilibili du même replay (facultatif)",
+  "请填写带 BV 号的 B 站回放完整链接": "Saisissez le lien Bilibili complet du replay avec son identifiant BV",
+  "正在匹配本场直播梗": "Recherche de mèmes dans ce direct",
+  "枝江数据库匹配到 {{count}} 条本场字幕。": "La base Zhijiang a confirmé {{count}} correspondances de sous-titres.",
+  "枝江数据库部分匹配到 {{count}} 条本场字幕。": "Correspondance partielle avec la base Zhijiang pour {{count}} sous-titres.",
+  "枝江数据库暂时不可用，本次按素材字幕和本地知识选片。": "La base Zhijiang est indisponible. Les sous-titres de la vidéo et les connaissances locales sont utilisés.",
+  "枝江数据库暂无对应场次字幕，本次按素材字幕和本地知识选片。": "La base Zhijiang ne contient pas les sous-titres de ce replay. Les sous-titres de la vidéo et les connaissances locales sont utilisés.",
+  "枝江回放与素材字幕未能对齐，本次按素材字幕和本地知识选片。": "Impossible de synchroniser le replay avec la vidéo. Les sous-titres de la vidéo et les connaissances locales sont utilisés.",
+  "本次按素材字幕和本地知识找梗。": "Recherche de mèmes à partir des sous-titres de la vidéo et des connaissances locales.",
+  "回放来源": "Source du replay",
+  "另找到 {{count}} 条往期台词参考。": "{{count}} répliques de directs précédents servent de référence."
 }

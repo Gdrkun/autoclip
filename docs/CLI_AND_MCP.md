@@ -13,6 +13,22 @@
 
 ---
 
+## 枝江直播切片
+
+让 Agent 对当场直播自行选片时，在 `start_quick_output` 传 `zhijiang_memes: true`。
+
+```json
+{"source":"https://www.bilibili.com/video/BV1sw4m1a7pT/","platforms":["bilibili"],"zhijiang_memes":true}
+```
+
+本地文件可另传 `zhijiang_replay`，填同一场的 B 站完整 BV 回放链接。状态查询中的 `zhijiang_memes` 返回对齐结果和来源分 P。Agent 继续用 `get_quick_output_status` 获取生成后的视频路径。
+
+```bash
+autoclip produce "https://www.bilibili.com/video/BV1sw4m1a7pT/" --zhijiang-memes --platform bilibili --json
+```
+
+本地文件可追加 `--zhijiang-replay` 指明对应回放。保留链接的 `?p=` 以匹配正确分 P。
+
 ## 1.5 一键出片（推荐）
 
 CLI / MCP 与桌面使用同一安装包里的版本。先核对 `autoclip --version`；MCP 可调用 `get_version`。两边都读已安装的包，文档不写死版本号。

@@ -1,5 +1,6 @@
 """Headless imports use Studio, and status/ZIP observers preserve a live producer's state."""
 import json
+from pathlib import Path
 import zipfile
 import pytest
 
@@ -36,7 +37,8 @@ def test_local_start_registers_project_and_enters_desktop_auto_pipeline(imported
     assert (store.directory(pid) / 'raw' / 'input.srt').read_bytes() == srt.read_bytes()
     with isolated_db() as db:
         row = db.query(Project).filter(Project.id == pid).one()
-        assert row.video_path.endswith('/raw/input.mp4') and row.processing_config['smart_import']['auto_start']
+        assert Path(row.video_path).parts[-2:] == ('raw', 'input.mp4')
+    assert row.processing_config['smart_import']['auto_start']
     assert quick.status(pid)['status'] == 'running'
 
 

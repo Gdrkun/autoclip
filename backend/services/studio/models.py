@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from backend.services.speaker_subtitles import SpeakerDocument, SpeakerCaptionLayout
 
 Goal = Literal['content', 'highlight', 'promo']
@@ -305,6 +305,9 @@ class ImportOptions(BaseModel):
     instruction: str = Field(default='', max_length=1000)
     background_query: str = Field(default='', max_length=200, exclude_if=lambda value: not value)
     detect_singing: bool = Field(default=False, exclude_if=lambda value: not value)
+    zhijiang_memes: bool = Field(default=False, exclude_if=lambda value: not value)
+    zhijiang_replay: str = Field(default='', max_length=1000, exclude_if=lambda value: not value)
+
     visual_reactions: bool = Field(default=False, exclude_if=lambda value: not value)
     reaction_budget: int = Field(default=8, ge=1, le=12, exclude_if=lambda value: value == 8)
     platforms: list[str] = Field(default_factory=lambda: ['douyin'], min_length=1, max_length=8)
@@ -315,6 +318,12 @@ class ImportOptions(BaseModel):
     html_template: Literal['editorial', 'street', 'classic'] | None = None
     recommended_template: Literal['editorial', 'street', 'classic'] | None = None
     branding: BrandingOptions = Field(default_factory=BrandingOptions)
+
+    @field_validator('zhijiang_replay')
+    @classmethod
+    def validate_zhijiang_replay(cls, value):
+        from backend.services.zhijiang_memes import canonical_replay
+        return canonical_replay(value)
 
     @model_validator(mode='after')
     def unique_platforms(self):

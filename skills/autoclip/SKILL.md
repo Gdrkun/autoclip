@@ -77,6 +77,12 @@ autoclip produce talk.mp4 --template street --platform douyin --json
 
 不要发明 `magazine` 或其他 id，也不要额外加风格参数。那些留到后续版本。
 
+## 示例：枝江直播找梗并出片
+
+用户要剪嘉然、贝拉、乃琳、向晚、心宜或思诺的本场直播梗时，使用当前工作区支持的 `start_quick_output` 参数 `zhijiang_memes: true`。`source` 使用本场 B 站 BV 链接或本地录像路径。用户同时提供本地录像对应的回放链接时，把它填到 `zhijiang_replay`，保留分 P。CLI 对应 `--zhijiang-memes` 和 `--zhijiang-replay`。
+
+像普通一键出片一样轮询并取回视频。`zhijiang_memes.status` 是回放字幕的匹配状态，`matched_cues` 是匹配字幕条数，成片以 `outputs` 为准。
+
 ## 示例 3：批量
 
 多个链接或多个本地文件时，一次只提交一条。不要并行开多条任务。

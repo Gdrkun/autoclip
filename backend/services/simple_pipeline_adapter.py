@@ -326,7 +326,10 @@ class SimplePipelineAdapter:
             ensure_for_project(self.project_id, Path(input_video_path), srt_path, speaker_progress)
             from backend.services.creator_knowledge import set_material
             from backend.utils.text_processor import TextProcessor
-            set_material('\n'.join(cue['text'] for cue in TextProcessor.parse_srt(Path(srt_path))))
+            from backend.services import zhijiang_memes
+            source_entries = TextProcessor.parse_srt(Path(srt_path))
+            set_material('\n'.join(cue['text'] for cue in source_entries))
+            zhijiang_memes.prepare(self.project_id, source_entries)
             from backend.services import visual_reactions
             def reaction_progress(phase, done, total):
                 message = '正在扫描画面变化与声音线索' if phase == 'scan' else '正在复核连续画面反应'

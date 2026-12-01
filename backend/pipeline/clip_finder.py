@@ -180,10 +180,13 @@ def find_clips(srt_entries: list[dict[str, Any]], call, *, threshold: float, met
             for e in srt_entries if str(e.get('text') or '').strip()]
     if not rows:
         raise ClipFinderError('字幕为空')
+    from backend.services import zhijiang_memes
     from backend.services.creator_knowledge import set_material
     set_material('\n'.join(row['text'] for row in rows))
     preference_prompt = selection_prompt(selection_instruction)
     profile = short_video_profile(profile_from_srt(srt_entries))
+    if zhijiang_memes.enabled():
+        profile = dataclasses.replace(profile, min_clip_sec=20, target_clip_sec=(25, 75))
     total = max(rows[-1]['end'] - rows[0]['start'], 1.0)
     window = window or window_size()
     spans = windows(rows, window)
@@ -196,6 +199,7 @@ def find_clips(srt_entries: list[dict[str, Any]], call, *, threshold: float, met
                                target_hi=profile.target_clip_sec[1], count_lo=count_lo, count_hi=count_hi)
         prompt += preference_prompt
         payload = {'rows': '\n'.join(f"{i}|{_clock(rows[i]['start'])}|{rows[i]['text']}" for i in range(first, last + 1))}
+        payload.update(zhijiang_memes.window_evidence(rows[first]['start'], rows[last]['end']))
         for attempt in range(2):
             try:
                 return _parse(call(prompt, payload), first, last, rows, profile)

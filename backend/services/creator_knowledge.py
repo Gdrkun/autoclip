@@ -154,7 +154,7 @@ def review(item_id, body):
 
 
 def names(query):
-    return {_normal(value) for value in _subjects(query)} if query else set()
+    return {_normal(value) for value in _subjects(query, limit=None)} if query else set()
 
 
 def expanded_names(query):

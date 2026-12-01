@@ -52,7 +52,7 @@ def _subtitle_blockers(video: Path, duration: float, options: ImportOptions, con
     if not (short or no_audio):
         return False, False
     vision = duration <= VISUAL_MAX_SOURCE_SEC and configured
-    if options.goal == 'content':
+    if options.goal == 'content' or options.zhijiang_memes:
         visual_possible = False
     elif not options.auto_start:
         visual_possible = vision  # the review screen can still confirm the visual route
@@ -75,6 +75,9 @@ def _subtitle_blockers(video: Path, duration: float, options: ImportOptions, con
 
 
 def recommend(video: Path, options: ImportOptions):
+    if options.zhijiang_memes and options.goal == 'auto':
+        # Active meme selection requires dialogue even when visual screening is available.
+        options = options.model_copy(update={'goal': 'content'})
     info = intelligence._probe(video)
     from backend.pipeline import media_precheck
     # #345: "unreadable" and "under 1 s" are different failures with their own codes;
@@ -147,7 +150,7 @@ def recommend(video: Path, options: ImportOptions):
     prefs = Preferences(goal=result.goal, language=options.language,
         aspect=options.aspect or result.aspect, duration=options.duration or result.duration)
     suggested = list(dict.fromkeys(result.suggested_goals if result.suggested_goals is not None else (["highlight", "promo"] if mode == 'ai' and result.content_type == 'gameplay' else [result.goal])))
-    route = 'visual' if duration <= VISUAL_MAX_SOURCE_SEC and result.goal != 'content' and (consent.analysis_mode == 'visual' or (consent.analysis_mode == 'auto' and mode == 'ai' and result.goal != 'content')) else 'subtitle'
+    route = 'visual' if not options.zhijiang_memes and duration <= VISUAL_MAX_SOURCE_SEC and result.goal != 'content' and (consent.analysis_mode == 'visual' or (consent.analysis_mode == 'auto' and mode == 'ai' and result.goal != 'content')) else 'subtitle'
     if short or no_audio:
         from backend.pipeline import media_precheck
         if route == 'subtitle' and options.auto_start:

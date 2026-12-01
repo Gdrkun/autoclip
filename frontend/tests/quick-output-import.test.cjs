@@ -20,6 +20,8 @@ function nodes(value){return !value||typeof value!=='object'?[]:Array.isArray(va
 const importCases = [
  { label:'link', sourceKind:'link' },
  { label:'file', sourceKind:'file', filename:'recording.FLV', projectName:'recording' },
+ { label:'Zhijiang file', sourceKind:'file', filename:'recording.FLV', projectName:'recording', memes:true },
+ { label:'Zhijiang link', sourceKind:'link', memes:true },
  { label:'long filename', sourceKind:'file', filename:'a'.repeat(201)+'.mp4', projectName:'a'.repeat(200) },
  { label:'unicode filename', sourceKind:'file', filename:'a'.repeat(199)+'😀rest.mp4', projectName:'a'.repeat(199)+'😀' },
  { label:'padded filename', sourceKind:'file', filename:'  recording  .MP4', projectName:'recording' },
@@ -29,7 +31,7 @@ for (const entry of importCases) test(`quick ${entry.label} import submits platf
  const file=sourceKind==='file'?{name:entry.filename,size:1024,lastModified:1}:null
  const calls=[],navigations=[];let index=0
  const ready={analysis_mode:'auto',ready:true,checks:{analysis:{ok:true,code:'configured',repair:'none'},transcription:{ok:true,code:'whisper_installed',repair:'none'},visual:{ok:true,code:'optional',repair:'none'},ffmpeg:{ok:true,code:'available',repair:'none'}}}
- const states=[[sourceKind,()=>{}],['https://youtube.com/watch?v=video',()=>{}],[file,()=>{}],[null,()=>{}],[{goal:'auto',language:'source',aspect:null,duration:null,instruction:'优先唱歌和搞笑互动',visual_reactions:true,reaction_budget:4},()=>{}],['',()=>{}],[['douyin'],()=>{}],[false,()=>{}],[false,()=>{}],['',()=>{}],[ready,()=>{}],[true,()=>{}],[false,()=>{}]]
+ const states=[[sourceKind,()=>{}],['https://youtube.com/watch?v=video',()=>{}],[file,()=>{}],[null,()=>{}],[{goal:'auto',language:'source',aspect:null,duration:null,instruction:'优先唱歌和搞笑互动',visual_reactions:true,reaction_budget:4,zhijiang_memes:entry.memes,zhijiang_replay:'https://www.bilibili.com/video/BV1sw4m1a7pT/?p=2'},()=>{}],['',()=>{}],[['douyin'],()=>{}],[false,()=>{}],[false,()=>{}],['',()=>{}],[ready,()=>{}],[true,()=>{}],[false,()=>{}]]
  const component=load({
   'react-i18next':{useTranslation:()=>{}},'../../i18n':{t:x=>x},
   react:{useState:value=>states[index++]||[typeof value==='function'?value():value,()=>{}],useEffect:()=>{},useRef:current=>({current})},antd:{Select:'select'},'react-router-dom':{useNavigate:()=>path=>navigations.push(path)},
@@ -54,6 +56,8 @@ for (const entry of importCases) test(`quick ${entry.label} import submits platf
  assert.equal(calls[0].get('instruction'),'优先唱歌和搞笑互动')
  assert.equal(calls[0].get('visual_reactions'),'true')
  assert.equal(calls[0].get('reaction_budget'),'4')
+ assert.equal(calls[0].get('zhijiang_memes'), entry.memes ? 'true' : undefined)
+ assert.equal(calls[0].get('zhijiang_replay'), entry.memes && sourceKind==='file' ? 'https://www.bilibili.com/video/BV1sw4m1a7pT/?p=2' : undefined)
  assert.equal(calls[0].get('portrait_style'),'auto')
  assert.equal(calls[0].get('brand_outro_enabled'),undefined, 'the backend uses the saved application setting')
  assert.deepEqual(navigations,['/project/project-1'])

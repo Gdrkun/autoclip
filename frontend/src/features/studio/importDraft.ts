@@ -17,6 +17,7 @@ export function normalizeImportOptions(value: Partial<ImportOptions> = {}): Impo
     aspect: choice(value.aspect, ['original', 'portrait', 'landscape', null], null),
     duration: choice(value.duration, [15, 30, 60, 90, 120, null], null),
     instruction: text(value.instruction), background_query: text(value.background_query, 200),
+    zhijiang_memes: value.zhijiang_memes === true, zhijiang_replay: text(value.zhijiang_replay, 1000),
     detect_singing: value.detect_singing === true, visual_reactions: value.visual_reactions === true,
     reaction_budget: choice(value.reaction_budget, [4, 8, 12], 8),
     auto_render_limit: choice(value.auto_render_limit, [1, 3, 10] as const, 3), quick_preview: value.quick_preview === true,

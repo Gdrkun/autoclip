@@ -17,7 +17,7 @@ class StyleDisabled(Exception):
 
 def start(source: str, platforms: list[str], *, name: str | None = None, srt_path: str | None = None,
           instruction: str = '', browser: str | None = None, portrait_style: str = 'auto',
-          template: str | None = None) -> str:
+          template: str | None = None, zhijiang_memes: bool = False, zhijiang_replay: str = '') -> str:
     from backend.core.database import SessionLocal, create_tables
     from backend.schemas.project import ProjectCreate
     from backend.services.project_service import ProjectService
@@ -30,8 +30,6 @@ def start(source: str, platforms: list[str], *, name: str | None = None, srt_pat
     style_for_request(template)
     if template is not None and not flag_enabled(resolve_features(), 'mcp_v2_tools'):
         raise StyleDisabled('剪辑风格尚未开放，请设置 AUTOCLIP_FLAGS=mcp_v2_tools=on')
-    options = ImportOptions(auto_start=True, platforms=platforms, instruction=instruction, portrait_style=portrait_style,
-                            html_template=template)
     parsed = urlparse(source)
     url = None
     if parsed.scheme in ('http', 'https'):
@@ -46,6 +44,9 @@ def start(source: str, platforms: list[str], *, name: str | None = None, srt_pat
             raise FileNotFoundError(f'视频不存在: {video}')
         if video.suffix.lower() not in ('.mp4', '.mov', '.mkv', '.webm', '.avi', '.flv'):
             raise ValueError('不支持的视频格式')
+    options = ImportOptions(auto_start=True, platforms=platforms, instruction=instruction, portrait_style=portrait_style,
+                            html_template=template, zhijiang_memes=zhijiang_memes,
+                            zhijiang_replay=zhijiang_replay if zhijiang_memes and not url else '')
     subtitle = Path(srt_path).expanduser().resolve() if srt_path else None
     if subtitle and (not subtitle.is_file() or not 0 < subtitle.stat().st_size <= 2 * 1024 * 1024):
         raise ValueError('字幕文件不存在、为空或超过 2 MB')
@@ -150,6 +151,7 @@ def status(project_id: str, *, export_kits: bool = False) -> dict:
     return {'version': __version__, 'project_id': project_id, 'status': outcome, 'phase': phase,
             'error': error, 'outputs': outputs,
             'analysis': {key: analysis.get(key) for key in ('phase', 'message', 'percent', 'error')},
+            **({'zhijiang_memes': state['zhijiang_memes']} if state.get('zhijiang_memes') else {}),
             'project_dir': str(root), **style_from_generation(generation), **view, 'status': outcome, 'stage': phase}
 
 

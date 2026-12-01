@@ -2273,5 +2273,18 @@
   "候选确认": "Revisar candidatos",
   "片段精修": "Refinar clips",
   "渲染与交付": "Renderizar y descargar",
-  "优先生成数量只能选择 1、3 或 10 条。": "Elige 1, 3 o 10 vídeos por plataforma."
+  "优先生成数量只能选择 1、3 或 10 条。": "Elige 1, 3 o 10 vídeos por plataforma.",
+  "自动剪辑枝江直播梗": "Recortar memes de directos de Zhijiang",
+  "结合本场字幕和人物知识找梗。有对应 BV 时查询枝江数据库。": "Busca memes con los subtítulos y el conocimiento de los personajes. Consulta la base de Zhijiang si hay un BV de la repetición.",
+  "同场 B 站回放链接（选填）": "Enlace de Bilibili de la misma repetición (opcional)",
+  "请填写带 BV 号的 B 站回放完整链接": "Introduce un enlace completo de Bilibili con un ID BV",
+  "正在匹配本场直播梗": "Buscando coincidencias de memes de este directo",
+  "枝江数据库匹配到 {{count}} 条本场字幕。": "Se han cotejado {{count}} subtítulos con la base de Zhijiang.",
+  "枝江数据库部分匹配到 {{count}} 条本场字幕。": "Se han cotejado parcialmente {{count}} subtítulos con la base de Zhijiang.",
+  "枝江数据库暂时不可用，本次按素材字幕和本地知识选片。": "La base de Zhijiang no está disponible. Se usan los subtítulos del vídeo y el conocimiento local.",
+  "枝江数据库暂无对应场次字幕，本次按素材字幕和本地知识选片。": "La base de Zhijiang no tiene subtítulos para esta repetición. Se usan los subtítulos del vídeo y el conocimiento local.",
+  "枝江回放与素材字幕未能对齐，本次按素材字幕和本地知识选片。": "No se ha podido sincronizar la repetición con el vídeo. Se usan los subtítulos del vídeo y el conocimiento local.",
+  "本次按素材字幕和本地知识找梗。": "Buscando memes con los subtítulos del vídeo y el conocimiento local.",
+  "回放来源": "Fuente de la repetición",
+  "另找到 {{count}} 条往期台词参考。": "Se han encontrado {{count}} intervenciones de directos anteriores como referencia."
 }

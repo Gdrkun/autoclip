@@ -153,6 +153,10 @@ export default function CreativeImport({ onImported, blocked = false, onBlocked 
       body.append('goal', options.goal); body.append('language', options.language); body.append('instruction', options.instruction)
       if (options.background_query?.trim()) body.append('background_query', options.background_query.trim())
       if (options.detect_singing) body.append('detect_singing', 'true')
+      if (options.zhijiang_memes) {
+        body.append('zhijiang_memes', 'true')
+        if (source === 'file' && options.zhijiang_replay?.trim()) body.append('zhijiang_replay', options.zhijiang_replay.trim())
+      }
       if (options.visual_reactions) {
         body.append('visual_reactions', 'true')
         body.append('reaction_budget', String(options.reaction_budget || 8))
@@ -202,6 +206,19 @@ export default function CreativeImport({ onImported, blocked = false, onBlocked 
       <div className="studio-field"><span>{t('处理方式')}</span><Select aria-label={t('处理方式')} disabled={busy} value={options.quick_preview ? 'preview' : 'automatic'} options={[{value:'automatic',label:t('自动制作成片')},{value:'preview',label:t('快速预选，选中再精修')}]} onChange={mode=>setOptions({...options,quick_preview:mode==='preview'})}/><small>{t(options.quick_preview ? '先看候选；人物识别、画面复核和渲染在选中后执行。' : '按优先生成数量自动制作，其余候选按需生成。')}</small></div>
       <SelectionPreferences value={options.instruction} backgroundQuery={options.background_query || ''} disabled={busy} onBackgroundChange={background_query => setOptions({...options, background_query})} onChange={instruction => setOptions({...options, instruction})}/>
       <div className="creator-import-tools"><CreatorLibrary query={options.background_query || ''} onUse={name=>setOptions({...options,background_query:name})}/><SingingOptions enabled={!!options.detect_singing} onChange={detect_singing=>setOptions({...options, detect_singing})} disabled={busy}/></div>
+      <div className="studio-field">
+        <label className="studio-row">
+          <input type="checkbox" checked={!!options.zhijiang_memes} disabled={busy}
+            onChange={event => setOptions({...options, zhijiang_memes: event.target.checked})}/>
+          {t('自动剪辑枝江直播梗')}
+        </label>
+        {options.zhijiang_memes && <small>{t('结合本场字幕和人物知识找梗。有对应 BV 时查询枝江数据库。')}</small>}
+        {options.zhijiang_memes && source === 'file' && <label className="studio-field">
+          <span>{t('同场 B 站回放链接（选填）')}</span>
+          <input className="ac-input" type="url" maxLength={1000} disabled={busy} value={options.zhijiang_replay || ''}
+            onChange={event => setOptions({...options, zhijiang_replay: event.target.value})}/>
+        </label>}
+      </div>
       <ReactionOptions value={options} onChange={setOptions} disabled={busy}/>
       {issues.length > 0 && <div className="studio-readiness" role="status">
         {issues.map(item => <div className="studio-readiness-row" key={item.key}>
@@ -214,7 +231,7 @@ export default function CreativeImport({ onImported, blocked = false, onBlocked 
       {uploadNotice&&<p className="studio-muted" role="status">{uploadNotice}</p>}
       {error&&<p className="studio-error" role="alert">{error}</p>}
     </div>
-    <Dialog open={preferences} onClose={()=>setPreferences(false)} title={t("制作偏好")} description={t("默认由 AI 匹配。你指定的选项优先，生成后也可以修改。")} footer={<div className="studio-actions"><Btn onClick={()=>{setOptions({...defaultImportOptions,instruction:options.instruction,background_query:options.background_query,detect_singing:options.detect_singing,visual_reactions:options.visual_reactions,reaction_budget:options.reaction_budget});setSubtitle(null);setMissingSubtitle('');setBrowser('')}}>{t("恢复自动")}</Btn><Btn variant="cta" onClick={()=>setPreferences(false)}>{t("完成")}</Btn></div>}>
+    <Dialog open={preferences} onClose={()=>setPreferences(false)} title={t("制作偏好")} description={t("默认由 AI 匹配。你指定的选项优先，生成后也可以修改。")} footer={<div className="studio-actions"><Btn onClick={()=>{setOptions({...defaultImportOptions,instruction:options.instruction,background_query:options.background_query,detect_singing:options.detect_singing,zhijiang_memes:options.zhijiang_memes,zhijiang_replay:options.zhijiang_replay,visual_reactions:options.visual_reactions,reaction_budget:options.reaction_budget});setSubtitle(null);setMissingSubtitle('');setBrowser('')}}>{t("恢复自动")}</Btn><Btn variant="cta" onClick={()=>setPreferences(false)}>{t("完成")}</Btn></div>}>
       <ImportPreferences value={options} onChange={setOptions}/>
       <label className="studio-field">{t("已有字幕（选填）")}<input type="file" accept=".srt" aria-label={t("已有字幕")} onChange={e=>{setSubtitle(e.target.files?.[0] || null);setMissingSubtitle('')}}/>{subtitle&&<small>{subtitle.name}<button className="studio-link" onClick={()=>setSubtitle(null)}>{t("移除")}</button></small>}</label>
       {source==='link'&&<details className="studio-details"><summary>{t("下载遇到登录限制时")}</summary><label className="studio-field">{t("使用浏览器登录状态")}<select value={browser} onChange={e=>setBrowser(e.target.value)}><option value="">{t("不使用")}</option>{['chrome','edge','safari','firefox'].map(b=><option key={b}>{b}</option>)}</select></label><p className="studio-muted">{t("仅在下载需要登录时选择，不会自动读取浏览器 Cookie。")}</p></details>}

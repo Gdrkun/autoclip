@@ -364,6 +364,8 @@ async def import_visual(
     instruction: str = Form('', max_length=1000),
     background_query: str = Form('', max_length=200),
     detect_singing: bool = Form(False),
+    zhijiang_memes: bool = Form(False),
+    zhijiang_replay: str = Form('', max_length=1000),
     visual_reactions: bool = Form(False),
     reaction_budget: int = Form(8, ge=1, le=12),
     # Browser FormData sends numbers as strings; convert before validating the enum.
@@ -410,6 +412,7 @@ async def import_visual(
     try:
         prefs = ImportOptions(
             goal=goal, language=language, aspect=aspect, duration=duration, instruction=instruction, background_query=background_query, detect_singing=detect_singing,
+            zhijiang_memes=zhijiang_memes, zhijiang_replay=zhijiang_replay if zhijiang_memes and not url else '',
             visual_reactions=visual_reactions, reaction_budget=reaction_budget, auto_render_limit=auto_render_limit,
             platforms=platforms, auto_start=auto_start, quick_preview=quick_preview, portrait_style=portrait_style, html_template=html_template,
             recommended_template=recommended_template,

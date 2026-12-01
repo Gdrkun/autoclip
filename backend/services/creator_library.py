@@ -181,13 +181,17 @@ def project_query(project_id):
     from backend.services.character_background import load_project
     from backend.services.studio import store
     report = load_project(project_id)
-    if report:
-        return report.query
-    return store.read(project_id).get('plan', {}).get('overrides', {}).get('background_query', '')
+    overrides = (store.read(project_id).get('plan') or {}).get('overrides') or {}
+    query = report.query if report else overrides.get('background_query', '')
+    if overrides.get('zhijiang_memes'):
+        from backend.services.zhijiang_memes import MEMBERS
+        member_query = '、'.join(dict.fromkeys([*MEMBERS, *_subjects(query, limit=None)]))
+        return member_query.rstrip('、')[:200]
+    return query
 
 
 def matched(query, library):
-    names = {_normal(name) for name in _subjects(query)} if query else set()
+    names = {_normal(name) for name in _subjects(query, limit=None)} if query else set()
     profiles = [p for p in library.profiles if names & {_normal(p.name), *(_normal(a) for a in p.aliases)}]
     for profile in profiles:
         names |= {_normal(profile.name), *(_normal(a) for a in profile.aliases)}
@@ -225,9 +229,11 @@ def context_prompt():
         return learned
     # Bound each section independently so one long profile cannot hide negative feedback.
     bounded = {'profiles': [], 'terms': [], 'feedback': []}
+    from backend.services.zhijiang_memes import enabled as zhijiang_enabled
+    profile_limit = 6 if zhijiang_enabled() else 3
     candidates = {'profiles': [{**p, 'aliases': p['aliases'][:5], 'background': p['background'][:900], 'memes': p['memes'][:900],
                                 'sources': [{'title': s['title'][:100], 'url': s['url'][:500]} for s in p['sources'][:1]]}
-                               for p in value['profiles'][:3]],
+                               for p in value['profiles'][:profile_limit]],
                   'terms': [{'correct': t['correct'], 'variants': t['variants'][:3]} for t in value['terms'][:60]],
                   'feedback': [{**f, 'title': f['title'][:100], 'note': f['note'][:200],
                                 **({'excerpt': f['excerpt'][:600]} if f.get('excerpt') else {})} for f in reversed(value['feedback'][-12:])]}

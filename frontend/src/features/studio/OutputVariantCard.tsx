@@ -59,6 +59,7 @@ export default function OutputVariantCard({ projectId, variant, draft, job, onRe
       {completed&&onDownloadSelect&&<label className="speaker-check"><input type="checkbox" checked={!!downloadSelected} onChange={event=>onDownloadSelect(event.target.checked)}/>{t('选择下载此成片')}</label>}
       {completed&&draft&&job&&<p className="studio-output-hint" role="status">{t('成片版本 V{{revision}}',{revision:job.revision})} · {t(draft.revision===job.revision?'与当前草稿版本一致':'旧版成片，未包含最新草稿修改')}</p>}
       {!variant.post && <h2 className="ac-card-title">{draft?.title || t('正在准备成片')}</h2>}
+      {draft?.origin === 'auto-content' && draft.scenes[0]?.evidence && <p className="studio-output-hint">{draft.scenes[0].evidence}</p>}
       {variant.trimmed_to_sec && <p className="studio-output-hint">{t('平台上限 {{seconds}} 秒，已在句子结束处截断', { seconds: variant.trimmed_to_sec })}</p>}
       {packagingHint && <p className="studio-output-hint">{packagingHint}</p>}
       <PublishKit projectId={projectId} variant={variant} analytics={analytics} coverStamp={coverStamp} onCoverChanged={() => setCoverStamp(Date.now())} onCopied={() => trackOutputShare(projectId, { share_target: 'copy_caption', ...analytics })}/>

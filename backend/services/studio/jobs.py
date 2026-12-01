@@ -348,6 +348,10 @@ def download(project_id, url, browser):
     finally:
         info_path.unlink(missing_ok=True)
     meta = {key: str(info.get(field) or '')[:300] for key, field in (('title', 'title'), ('channel', 'channel'))}
+    from backend.services.zhijiang_memes import canonical_replay, parse_replay
+    resolved_url = url if parse_replay(url) else str(info.get('webpage_url') or '')
+    if parse_replay(resolved_url):
+        meta['bilibili_replay'] = canonical_replay(resolved_url)
     height = _ensure_source_resolution(url, options, info, folder)
     if height:
         meta['source_height'] = height
@@ -643,7 +647,8 @@ def _content_drafts(project_id, plan, video):
     speaker_document = _prepare_speaker_captions(project_id, video)
     route = plan.get('recommended_analysis', 'subtitle')
     prefs = Preferences.model_validate(plan['preferences'])
-    instruction = plan.get('overrides', {}).get('instruction', '')
+    overrides = plan.get('overrides') or {}
+    instruction = overrides.get('instruction', '')
     if route == 'subtitle' or prefs.goal == 'content':
         clips = run_content(project_id, video, instruction=instruction) if instruction else run_content(project_id, video)
         from backend.utils.text_processor import TextProcessor
@@ -666,6 +671,7 @@ def _content_drafts(project_id, plan, video):
                 scene = Scene(
                     id=uuid.uuid4().hex,
                     label=str(clip.get('generated_title') or clip.get('outline') or '内容片段')[:120],
+                    evidence=str(clip.get('recommend_reason') or '')[:1000] if overrides.get('zhijiang_memes') else '',
                     start=start,
                     end=end,
                 )
@@ -1603,6 +1609,7 @@ def inspect_project(project_id, options, url=None, browser=None, *, producer=Non
             'created_at': store.now(),
         }
         state.setdefault('output_variants', [])
+        state.pop('zhijiang_memes', None)
         state['analysis'] = {'status':'running', 'phase':'screening', 'run_id':uuid.uuid4().hex, 'message':'准备素材' if url else '快速判断适合的制作类型', 'instance':store.INSTANCE, 'created_at':store.now()}
         store.write(project_id, state)
         if options.auto_start and not options.quick_preview:

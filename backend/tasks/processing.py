@@ -101,11 +101,16 @@ def process_video_pipeline(
     try:
         # 先记下任务行再关掉会话。流水线可能跑很久，不能占着连接（#175）。
         with session_scope() as db:
-            if selection_instruction is None:
+            saved = {}
+            if selection_instruction is None or clips_only:
                 project = db.get(Project, project_id)
                 config = project.processing_config if project else None
-                saved = (config or {}).get('smart_import') or {}
-                selection_instruction = saved.get('instruction', '') if isinstance(saved, dict) else ''
+                options = (config or {}).get('smart_import')
+                if isinstance(options, dict):
+                    saved = options
+            if selection_instruction is None:
+                selection_instruction = saved.get('instruction', '')
+            use_zhijiang = clips_only and saved.get('zhijiang_memes') is True
             from backend.pipeline.selection_preferences import normalize_instruction
             selection_instruction = normalize_instruction(selection_instruction)
             task = Task(
@@ -139,7 +144,8 @@ def process_video_pipeline(
         import asyncio
         from backend.core.project_cancellation import bind, checkpoint
         from backend.services.character_background import project_context
-        with bind(project_id), project_context(project_id):
+        from backend.services.zhijiang_memes import project_context as zhijiang_context
+        with bind(project_id), zhijiang_context(project_id, use_zhijiang), project_context(project_id):
             preference_kwargs = {'selection_instruction': selection_instruction} if selection_instruction else {}
             result = asyncio.run(pipeline_adapter.process_project_sync(
                 input_video_path, input_srt_path, clips_only=clips_only, **preference_kwargs))

@@ -87,6 +87,7 @@ export function errorText(error: unknown) {
     return '字幕文字不能为空，结束时间必须晚于开始时间。'
   }
   if (Array.isArray(detail)) {
+    if (detail.some(item => item?.loc?.[1] === 'zhijiang_replay')) return '请填写带 BV 号的 B 站回放完整链接'
     if (detail.some(item => item?.loc?.[1] === 'auto_render_limit')) return '优先生成数量只能选择 1、3 或 10 条。'
     const messages = detail.filter(item => typeof item?.msg === 'string').map(item => {
       const field = Array.isArray(item.loc) ? item.loc.slice(1).join('.') : ''

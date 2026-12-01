@@ -9,7 +9,7 @@ import { Project, Clip } from '../../store/useProjectStore'
 import { Btn, Section, Dialog, fmtDuration } from '../../ui'
 import { studioApi, errorText } from './api'
 import { useWorkspace } from './useWorkspace'
-import { Scene, Draft } from './types'
+import { Scene, Draft, type ZhijiangMemeReport } from './types'
 import ExportHistory from './ExportHistory'
 import DraftResultCard from './DraftResultCard'
 import OutputVariantCard from './OutputVariantCard'
@@ -20,6 +20,25 @@ import TaskProgress from './TaskProgress'
 import BatchExportDownload from './BatchExportDownload'
 
 import './studio.css'
+
+function ZhijiangMemeSummary({ report }: { report?: ZhijiangMemeReport }) {
+  if (!report) return null
+  const messages = {
+    matched: '枝江数据库匹配到 {{count}} 条本场字幕。',
+    partial: '枝江数据库部分匹配到 {{count}} 条本场字幕。',
+    unavailable: '枝江数据库暂时不可用，本次按素材字幕和本地知识选片。',
+    not_indexed: '枝江数据库暂无对应场次字幕，本次按素材字幕和本地知识选片。',
+    unaligned: '枝江回放与素材字幕未能对齐，本次按素材字幕和本地知识选片。',
+    local: '本次按素材字幕和本地知识找梗。',
+  } as const
+  const replay = report.bvid && /^BV[0-9A-Za-z]{10}$/.test(report.bvid) && report.page && Number.isInteger(report.page) && report.matched_cues > 0
+    ? `https://www.bilibili.com/video/${report.bvid}/?p=${report.page}` : null
+  return <p className="studio-muted">
+    {t(messages[report.status], { count: report.matched_cues })}
+    {!!report.related_mentions && <> {t('另找到 {{count}} 条往期台词参考。', { count: report.related_mentions })}</>}
+    {replay && <> <a href={replay} target="_blank" rel="noreferrer">{t('回放来源')}</a></>}
+  </p>
+}
 
 export default function StudioResults({ project, children, onCreateCollection, onReload }: { project: Project; children: ReactNode; onCreateCollection: () => void; onReload: () => void }) {
   useTranslation()
@@ -73,6 +92,7 @@ export default function StudioResults({ project, children, onCreateCollection, o
     <TaskProgress workspace={workspace}/>
     <BackgroundResearchSummary report={workspace.plan?.background_research}/>
     <SingingSummary report={workspace.plan?.singing_analysis}/>
+    <ZhijiangMemeSummary report={workspace.zhijiang_memes}/>
     {previewOnly && <div className="studio-import-box"><strong>{t('快速预选候选')}</strong><p className="studio-muted">{t('候选尚未渲染；可先预览和校对，再选择要精修生成的版本。')}</p><div className="studio-actions"><Btn size="sm" disabled={!!busy} onClick={()=>setSelectedVariants((workspace.output_variants || []).filter(item=>item.status==='on_demand').map(item=>item.id))}>{t('选择全部候选')}</Btn><Btn size="sm" disabled={!!busy} onClick={()=>setSelectedVariants([])}>{t('清除选择')}</Btn><Btn variant="cta" size="sm" disabled={!!busy || !selectedCount} loading={busy==='produce-selected'} onClick={()=>void produceSelected()}>{t('精修并生成选中 {{count}} 条', {count:selectedCount})}</Btn></div></div>}
     {managed && !automatic && <div className="studio-row"><span className="studio-muted">{sourceDuration!=null?`${t('原素材 {{duration}}', { duration: fmtDuration(sourceDuration) })} · `:''}{workspace.analysis?.status==='awaiting_confirmation'?t("新制作方案待确认，已有结果保留。"):t("制作结果与编辑")}</span><Btn size="sm" disabled={workspace.analysis?.status==='running'} onClick={()=>navigate(`/import/${project.id}`)}>{workspace.analysis?.status==='awaiting_confirmation'?t("继续确认方案"):t("调整制作方案")}</Btn></div>}
     {automatic && <>{workspace.generation?.skipped?.map(item=><p key={item.strategy_id} className="studio-output-hint">{t('未生成 {{platform}}：{{reason}}', { platform: platformLabel(item.strategy_id), reason: t(item.reason) })}</p>)}{addingPlatforms && <div className="studio-import-box"><PlatformPicker value={platforms} onChange={setPlatforms} disabled={!!busy}/><div className="studio-actions"><Btn size="sm" onClick={()=>setAddingPlatforms(false)}>{t('关闭')}</Btn><Btn variant="cta" size="sm" disabled={!platforms.length} loading={busy==='append-platforms'} onClick={appendPlatforms}>{t('生成追加版本')}</Btn></div></div>}</>}

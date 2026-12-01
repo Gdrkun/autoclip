@@ -103,7 +103,15 @@ export interface PlatformStrategySummary {
   transport: 'download_only' | 'upload_post' | 'bilibili_direct'; transport_platform: string | null
 }
 
+export interface ZhijiangMemeReport {
+  status: 'matched' | 'partial' | 'unavailable' | 'not_indexed' | 'unaligned' | 'local'
+  matched_cues: number
+  bvid?: string
+  page?: number
+  related_mentions?: number
+}
 export interface Workspace {
+  zhijiang_memes?: ZhijiangMemeReport
   schema_version?: number; plan?: ImportPlan; timings?: Record<string, number>
   drafts: Draft[]; events: Scene[]; jobs: RenderJob[]; output_variants?: OutputVariant[]; generation?: GenerationState
   analysis: null | { status: 'running' | 'awaiting_confirmation' | 'completed' | 'failed'; phase?: 'screening' | 'production' | 'rendering'; message?: string; percent?: number; error?: string; coverage?: { duration?:number; note: string; sample_interval: number }; outcome?: 'completed' | 'partial' | 'failed' }
@@ -147,6 +155,7 @@ export function portraitDesign(draft: Draft): Draft {
 export interface ImportOptions {
   goal: 'auto' | Goal; language: Language; aspect: Draft['aspect'] | null
   duration: number | null; instruction: string; background_query?: string; detect_singing?: boolean
+  zhijiang_memes?: boolean; zhijiang_replay?: string
   visual_reactions?: boolean; reaction_budget?: number; auto_render_limit?: 1 | 3 | 10; quick_preview?: boolean
   portrait_style?: 'auto' | 'interview' | 'podcast'
   html_template?: 'editorial' | 'street' | 'classic'

@@ -90,9 +90,10 @@ def cmd_produce(args: argparse.Namespace) -> int:
         # Providers and ASR may print progress from worker threads. Keep stdout parseable
         # for scripts, just as the MCP stdio entry point keeps its protocol stream clean.
         with contextlib.redirect_stdout(sys.stderr):
+            live_options = {'zhijiang_memes': True, 'zhijiang_replay': args.zhijiang_replay} if args.zhijiang_memes else {}
             project_id = quick.start(args.source, args.platform or ['douyin'], name=args.name, srt_path=args.srt,
                                      instruction=args.instruction, browser=args.browser, portrait_style=args.portrait_style,
-                                     template=args.template)
+                                     template=args.template, **live_options)
             if not args.json:
                 print(f'1.5 一键出片 · {project_id} · 进度写入项目目录', file=sys.stderr)
             result = quick.wait(project_id, timeout=args.timeout)
@@ -599,6 +600,8 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument('--name')
     q.add_argument('--srt', help='本地 SRT 字幕文件')
     q.add_argument('--instruction', default='')
+    q.add_argument('--zhijiang-memes', action='store_true', help='结合本场字幕、枝江数据库与人物知识找梗')
+    q.add_argument('--zhijiang-replay', default='', help='本地文件对应的 B 站回放链接，保留 ?p= 分 P')
     q.add_argument('--portrait-style', choices=['auto', 'interview', 'podcast'], default='auto', help='竖版版式；画幅和文字语言仍按平台')
     q.add_argument('--template', choices=['editorial', 'street', 'classic'], help='剪辑风格（mcp_v2_tools 开关控制，默认打开；AUTOCLIP_FLAGS=mcp_v2_tools=off 可关闭）：editorial 杂志风 / street 街头快剪 / classic 经典。结果里的 template 是实际用的风格')
     q.add_argument('--browser', choices=['chrome', 'edge', 'firefox', 'safari'])

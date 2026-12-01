@@ -2273,5 +2273,18 @@
   "候选确认": "Review candidates",
   "片段精修": "Refine clips",
   "渲染与交付": "Render and download",
-  "优先生成数量只能选择 1、3 或 10 条。": "Choose 1, 3, or 10 outputs per platform."
+  "优先生成数量只能选择 1、3 或 10 条。": "Choose 1, 3, or 10 outputs per platform.",
+  "自动剪辑枝江直播梗": "Clip Zhijiang livestream memes",
+  "结合本场字幕和人物知识找梗。有对应 BV 时查询枝江数据库。": "Find memes in this stream using its captions and character knowledge. Check the Zhijiang Database when a replay BV is available.",
+  "同场 B 站回放链接（选填）": "Bilibili link for the same replay (optional)",
+  "请填写带 BV 号的 B 站回放完整链接": "Enter a full Bilibili replay link with a BV ID",
+  "正在匹配本场直播梗": "Matching memes in this livestream",
+  "枝江数据库匹配到 {{count}} 条本场字幕。": "Matched {{count}} captions to the Zhijiang Database.",
+  "枝江数据库部分匹配到 {{count}} 条本场字幕。": "Partially matched {{count}} captions to the Zhijiang Database.",
+  "枝江数据库暂时不可用，本次按素材字幕和本地知识选片。": "The Zhijiang Database is unavailable. Using the video captions and local knowledge.",
+  "枝江数据库暂无对应场次字幕，本次按素材字幕和本地知识选片。": "The Zhijiang Database has no captions for this replay. Using the video captions and local knowledge.",
+  "枝江回放与素材字幕未能对齐，本次按素材字幕和本地知识选片。": "The replay could not be aligned with this video. Using the video captions and local knowledge.",
+  "本次按素材字幕和本地知识找梗。": "Finding memes using the video captions and local knowledge.",
+  "回放来源": "Replay source",
+  "另找到 {{count}} 条往期台词参考。": "Found {{count}} lines from earlier streams for context."
 }

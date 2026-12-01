@@ -92,14 +92,14 @@ def _normal(text):
     return re.sub(r'[^\w\u4e00-\u9fff]', '', unicodedata.normalize('NFKC', text).casefold())
 
 
-def _subjects(query):
+def _subjects(query, *, limit=3):
     names = []
     for part in re.split(r'[、,，;；\n|]+', query):
         part = re.sub(r'[（(].*?[）)]', '', part).strip()
         if part and part.casefold() not in {'b站', 'bilibili', '哔哩哔哩', 'b站平台'}:
             if part not in names:
                 names.append(part)
-    return names[:3] or [query]
+    return names[:limit] or [query]
 
 
 def _aliases(subject):
